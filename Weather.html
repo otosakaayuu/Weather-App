@@ -1,0 +1,395 @@
+ <!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather App (Dark Mode)</title>
+    <!-- 1. Muat Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 2. Muat font Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* 3. Terapkan font Inter sebagai default */
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        /* 4. Kustomisasi scrollbar untuk tampilan horizontal */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none; /* Sembunyikan scrollbar untuk Chrome, Safari, Opera */
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;  /* Sembunyikan scrollbar untuk IE dan Edge */
+            scrollbar-width: none;  /* Sembunyikan scrollbar untuk Firefox */
+        }
+
+        /* 5. Sembunyikan elemen dengan 'hidden' */
+        .hidden {
+            display: none;
+        }
+    </style>
+    <script>
+        // Konfigurasi Tailwind untuk dark mode
+        tailwind.config = {
+            darkMode: 'class', // 'class' atau 'media'
+        }
+    </script>
+</head>
+<body class="bg-gray-900 text-gray-200 min-h-screen flex items-center justify-center p-4 transition-colors duration-300">
+
+    <!-- Kontainer utama aplikasi -->
+    <div class="bg-slate-800 border border-slate-700 rounded-2xl shadow-xl p-6 sm:p-8 w-full max-w-md">
+        
+        <!-- 1. Form Pencarian -->
+        <div class="flex gap-2 mb-6">
+            <input type="text" id="cityInput"
+                   class="flex-grow p-3 bg-slate-700 text-gray-100 border border-slate-600 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder-gray-400"
+                   placeholder="Search location...">
+            <button id="searchButton"
+                    class="bg-blue-600 text-white p-3 rounded-lg shadow-md hover:bg-blue-700 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <!-- Ikon Cari (SVG) -->
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+            </button>
+        </div>
+
+        <!-- 2. Status Loading -->
+        <div id="loader" class="text-center py-10 hidden">
+            <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-400 mx-auto"></div>
+            <p class="mt-3 text-gray-400">Loading weather data...</p>
+        </div>
+ 
+        <!-- 3. Pesan Error (Ini hilang di versi Anda) -->
+        <div id="errorDisplay" class="text-center p-4 bg-red-900/50 text-red-300 border border-red-700 rounded-lg hidden">
+            <!-- Pesan error akan diisi oleh JS -->
+        </div>
+
+        <!-- 4. Tampilan Hasil Cuaca (Awalnya disembunyikan) -->
+        <div id="weatherDisplay" class="hidden">
+            <!-- Header Lokasi -->
+            <div class="text-center mb-6">
+                <h2 id="cityName" class="text-3xl font-bold text-white">City Name</h2>
+                <p id="currentDate" class="text-gray-400">Day, Date</p>
+            </div>
+            
+            <!-- Tampilan Utama Suhu (Struktur HTML diperbaiki) -->
+            <div class="flex flex-col items-center justify-center text-center p-8 bg-gradient-to-br from-blue-700 to-purple-800 text-white rounded-lg shadow-lg mb-6">
+                <!-- Ikon Cuaca (SVG) - akan diisi oleh JS -->
+                <div id="weatherIconContainer" class="w-24 h-24 mb-4">
+                    <!-- SVG Ikon akan disuntikkan di sini -->
+                </div>
+                
+                <div id="currentTemp" class="text-7xl font-bold">0°C</div>
+                <p id="weatherDescription" class="text-2xl capitalize mt-2 text-blue-100">Description</p>
+                <p id="feelsLike" class="text-lg text-blue-200 mt-1">Feels like 0°C</p>
+            </div>
+
+            <!-- Detail Tambahan (Struktur HTML diperbaiki) -->
+            <div class="grid grid-cols-2 gap-4 mb-6">
+                <div class="bg-slate-700 p-4 rounded-lg flex items-center gap-3">
+                    <!-- Ikon Kelembapan -->
+                    <svg class="w-6 h-6 text-blue-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m8.66-15.66l-.7.7M4.04 19.96l-.7.7M21 12h-1M4 12H3m15.66 8.66l-.7-.7M4.04 4.04l-.7-.7m7.7 7.7a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"></path></svg>
+                    <div>
+                        <span class="text-sm text-gray-400">Humidity</span>
+                        <span id="humidityValue" class="block text-lg font-semibold text-white">0%</span>
+                    </div>
+                </div>
+                <div class="bg-slate-700 p-4 rounded-lg flex items-center gap-3">
+                    <!-- Ikon Angin -->
+                    <svg class="w-6 h-6 text-blue-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 12h16.5m-16.5 3.75h16.5M3.75 19.5h16.5M5.625 4.5h12.75a1.125 1.125 0 0 1 0 2.25H5.625a1.125 1.125 0 0 1 0-2.25Z"></path></svg>
+                    <div>
+                        <span class="text-sm text-gray-400">Wind</span>
+                        <span id="windValue" class="block text-lg font-semibold text-white">0 km/j</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Perkiraan Cuaca Harian (Horizontal Scroll) -->
+            <h3 class="text-xl font-bold text-white mb-4">5-Day Forecast</h3>
+            <div id="forecastContainer" class="flex overflow-x-auto gap-4 p-2 no-scrollbar">
+                <!-- Kartu perkiraan cuaca akan diisi oleh JS -->
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- SVG Icon Collection ---
+        // These icons will be used based on the weather code
+        const ICONS = {
+            sun: `<svg class="w-full h-full text-yellow-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386-1.591 1.591M21 12h-2.25m-.386 6.364-1.591-1.591M12 18.75V21m-6.364-.386 1.591-1.591M3 12H.75m.386-6.364 1.591 1.591M12 12a5.25 5.25 0 1 0 0-10.5 5.25 5.25 0 0 0 0 10.5Z"></path></svg>`,
+            cloudSun: `<svg class="w-full h-full text-yellow-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386-1.591 1.591M21 12h-2.25m-.386 6.364-1.591-1.591M12 18.75V21m-6.364-.386 1.591-1.591M3 12H.75m.386-6.364 1.591 1.591M12 6.75a2.25 2.25 0 1 0 0 4.5 2.25 2.25 0 0 0 0-4.5ZM19.5 15a4.5 4.5 0 0 0-4.5-4.5H8.25a5.25 5.25 0 0 0-4.133 8.353"></path></svg>`,
+            cloud: `<svg class="w-full h-full text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15a4.5 4.5 0 0 0 4.5 4.5H18a3.75 3.75 0 0 0 1.332-7.257 3 3 0 0 0-5.332-2.247 5.25 5.25 0 0 0-10.5 2.247c0 1.147.368 2.203 1.002 3.003Z" /></svg>`,
+            fog: `<svg class="w-full h-full text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 9.75h16.5M3.75 12.75h16.5M3.75 15.75h16.5"></path></svg>`,
+            rain: `<svg class="w-full h-full text-blue-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6a7.5 7.5 0 1 0 7.5 7.5h-7.5V6Z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 10.5H21A7.5 7.5 0 0 0 13.5 3v7.5Z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M11.25 18.75v.008m0 0H11.25m0-0.008H11.25m-2.25 0v.008m0 0H9m0-0.008H9m5.25 0v.008m0 0H14.25m0-0.008H14.25"></path></svg>`,
+            snow: `<svg class="w-full h-full text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M10.34 1.87a.75.75 0 0 1 1.32 0l.623 1.256a.75.75 0 0 0 .56.41l1.385.2a.75.75 0 0 1 .416 1.28l-1 .913a.75.75 0 0 0-.217.66l.236 1.38a.75.75 0 0 1-1.088.79l-1.238-.65a.75.75 0 0 0-.7 0l-1.238.65a.75.75 0 0 1-1.088-.79l.236-1.38a.75.75 0 0 0-.217-.66l-1-.913a.75.75 0 0 1 .416-1.28l1.385-.2a.75.75 0 0 0 .56-.41L10.34 1.87ZM12 12.75a.75.75 0 0 1 .75.75v8.25a.75.75 0 0 1-1.5 0v-8.25a.75.75 0 0 1 .75-.75Zm-4.66-1.87a.75.75 0 0 1 1.32 0l.623 1.256a.75.75 0 0 0 .56.41l1.385.2a.75.75 0 0 1 .416 1.28l-1 .913a.75.75 0 0 0-.217.66l.236 1.38a.75.75 0 0 1-1.088.79l-1.238-.65a.75.75 0 0 0-.7 0l-1.238.65a.75.75 0 0 1-1.088-.79l.236-1.38a.75.75 0 0 0-.217-.66l-1-.913a.75.75 0 0 1 .416-1.28l1.385-.2a.75.75 0 0 0 .56-.41L7.34 10.88Zm8 0a.75.75 0 0 1 1.32 0l.623 1.256a.75.75 0 0 0 .56.41l1.385.2a.75.75 0 0 1 .416 1.28l-1 .913a.75.75 0 0 0-.217.66l.236 1.38a.75.75 0 0 1-1.088.79l-1.238-.65a.75.75 0 0 0-.7 0l-1.238.65a.75.75 0 0 1-1.088-.79l.236-1.38a.75.75 0 0 0-.217-.66l-1-.913a.75.75 0 0 1 .416-1.28l1.385-.2a.75.75 0 0 0 .56-.41L15.34 10.88Z"></path></svg>`,
+            thunderstorm: `<svg class="w-full h-full text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15a4.5 4.5 0 0 0 4.5 4.5H18a3.75 3.75 0 0 0 1.332-7.257 3 3 0 0 0-5.332-2.247 5.25 5.25 0 0 0-10.5 2.247c0 1.147.368 2.203 1.002 3.003Z"></path><path stroke-linecap="round" stroke-linejoin="round" d="m13.5 16.875-3.75 2.25V18l-3 1.5V15l3.75 2.25 3.75-2.25v1.5Z"></path></svg>`,
+            unknown: `<svg class="w-full h-full text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z"></path></svg>`
+        };
+
+        // --- DOM Element References ---
+        const cityInput = document.getElementById('cityInput');
+        const searchButton = document.getElementById('searchButton');
+        const loader = document.getElementById('loader');
+        const errorDisplay = document.getElementById('errorDisplay');
+        const weatherDisplay = document.getElementById('weatherDisplay');
+
+        // --- Weather Display Elements ---
+        const cityNameEl = document.getElementById('cityName');
+        const currentDateEl = document.getElementById('currentDate');
+        const weatherIconContainer = document.getElementById('weatherIconContainer');
+        const currentTempEl = document.getElementById('currentTemp');
+        const weatherDescriptionEl = document.getElementById('weatherDescription');
+        const feelsLikeEl = document.getElementById('feelsLike');
+        const humidityValueEl = document.getElementById('humidityValue');
+        const windValueEl = document.getElementById('windValue');
+        const forecastContainer = document.getElementById('forecastContainer');
+
+        // --- Event Listeners ---
+        searchButton.addEventListener('click', handleSearch);
+        cityInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                handleSearch();
+            }
+        });
+        
+        // --- Load default data on page load ---
+        document.addEventListener('DOMContentLoaded', () => {
+            cityInput.value = "Jakarta"; // Set default value
+            handleSearch(); // Call search
+        });
+
+        /**
+         * Main function to handle the search
+         */
+        async function handleSearch() {
+            const city = cityInput.value.trim();
+            if (city === "") {
+                showError("Please enter a city name.");
+                return;
+            }
+ 
+            // Reset UI
+            showLoading(true);
+            showError(null);
+            weatherDisplay.classList.add('hidden');
+
+            // --- BAGIAN YANG DIPERBAIKI ---
+            // 'try' block yang hilang telah ditambahkan kembali
+            try {
+                // 1. Get coordinates from city name
+                const coords = await getCoordinates(city);
+                if (!coords) return; 
+
+                // 2. Get weather data from coordinates
+                // Requesting 5-day forecast
+                const weatherData = await getWeatherData(coords.latitude, coords.longitude);
+                if (!weatherData) return;
+
+                // 3. Display weather data
+                displayWeather(weatherData, coords.name);
+
+            } catch (err) { // Ini adalah 'catch' yang menyebabkan error
+                console.error("Error in handleSearch:", err);
+                showError("An unknown error occurred.");
+            } finally {
+                showLoading(false);
+            }
+            // --- AKHIR PERBAIKAN ---
+        }
+
+        /**
+         * Fetches coordinates (lat, lon) from Geocoding API
+         * @param {string} city - City name
+         */
+        async function getCoordinates(city) {
+            const geocodeUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=en&format=json`;
+
+            try {
+                const response = await fetch(geocodeUrl);
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+
+                if (!data.results || data.results.length === 0) {
+                    showError(`City "${city}" not found.`);
+                    return null;
+                }
+
+                const { name, latitude, longitude, admin1, country } = data.results[0];
+                // Combine names for a better display (e.g., Jakarta, Indonesia)
+                const displayName = [name, admin1, country].filter(Boolean).join(', ');
+                
+                return { name: displayName, latitude, longitude };
+
+            } catch (err) {
+                console.error("Error fetching coordinates:", err);
+                showError("Failed to connect to geocoding server.");
+                return null;
+            }
+        }
+
+        /**
+         * Fetches weather data from Open-Meteo API
+         * @param {number} latitude
+         * @param {number} longitude
+         */
+        async function getWeatherData(latitude, longitude) {
+            // Request 'apparent_temperature' (feels like) and 5-day forecast
+            const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=5`;
+
+            try {
+                const response = await fetch(weatherUrl);
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const data = await response.json();
+                return data;
+
+            } catch (err) {
+                console.error("Error fetching weather data:", err);
+                showError("Failed to retrieve weather data.");
+                return null;
+            }
+        }
+
+        /**
+         * Displays the weather data on the UI
+         * @param {object} data - Data from Open-Meteo API
+         * @param {string} name - City name
+         */
+        function displayWeather(data, name) {
+            const { current, daily } = data;
+
+            // 1. Display Current Weather
+            const { description, iconSVG } = getWeatherInfo(current.weather_code);
+            
+            // Format the current date
+            const today = new Date();
+            const dateOptions = { weekday: 'long', day: 'numeric', month: 'long' };
+            currentDateEl.textContent = today.toLocaleDateString('en-US', dateOptions);
+
+            cityNameEl.textContent = name;
+            weatherIconContainer.innerHTML = iconSVG;
+            currentTempEl.textContent = `${Math.round(current.temperature_2m)}°C`;
+            weatherDescriptionEl.textContent = description;
+            // 'Terasa seperti' diubah ke 'Feels like'
+            feelsLikeEl.textContent = `Feels like ${Math.round(current.apparent_temperature)}°C`;
+            humidityValueEl.textContent = `${current.relative_humidity_2m}%`;
+            windValueEl.textContent = `${Math.round(current.wind_speed_10m)} km/j`;
+
+            // 2. Display Weather Forecast
+            forecastContainer.innerHTML = ""; // Clear container
+
+            daily.time.forEach((dateString, index) => {
+                const dayData = {
+                    date: dateString,
+                    code: daily.weather_code[index],
+                    maxTemp: daily.temperature_2m_max[index],
+                    minTemp: daily.temperature_2m_min[index],
+                };
+                
+                const forecastCard = createForecastCard(dayData);
+                forecastContainer.appendChild(forecastCard);
+            });
+
+            // Show results
+            weatherDisplay.classList.remove('hidden');
+        }
+
+        /**
+         * Creates a forecast card element
+         * @param {object} dayData - Daily weather data
+         */
+        function createForecastCard(dayData) {
+            const card = document.createElement('div');
+            card.className = "bg-slate-700 p-4 rounded-lg text-center w-28 flex-shrink-0";
+
+            const { description, iconSVG } = getWeatherInfo(dayData.code);
+            
+            // Get day name (Mon, Tue, ...)
+            const dayName = new Date(dayData.date).toLocaleDateString('en-US', { weekday: 'short' });
+
+            card.innerHTML = `
+                <p class="font-semibold text-gray-300">${dayName}</p>
+                <div class="w-12 h-12 mx-auto my-2">
+                    ${iconSVG}
+                </div>
+                <p class="text-lg font-bold text-white">${Math.round(dayData.maxTemp)}°</p>
+                <p class="text-sm text-gray-400">${Math.round(dayData.minTemp)}°</p>
+            `;
+            return card;
+        }
+
+        /**
+         * Translates WMO weather code into description and SVG icon
+         * @param {number} code - WMO weather code
+         */
+        function getWeatherInfo(code) {
+            // Map WMO codes to descriptions and icons
+            const weatherMap = {
+                0: { description: "Clear", iconSVG: ICONS.sun },
+                1: { description: "Mainly Clear", iconSVG: ICONS.cloudSun },
+                2: { description: "Partly Cloudy", iconSVG: ICONS.cloudSun },
+                3: { description: "Overcast", iconSVG: ICONS.cloud },
+                45: { description: "Fog", iconSVG: ICONS.fog },
+                48: { description: "Depositing Rime Fog", iconSVG: ICONS.fog },
+                51: { description: "Light Drizzle", iconSVG: ICONS.rain },
+                53: { description: "Moderate Drizzle", iconSVG: ICONS.rain },
+                55: { description: "Dense Drizzle", iconSVG: ICONS.rain },
+                61: { description: "Slight Rain", iconSVG: ICONS.rain },
+                63: { description: "Moderate Rain", iconSVG: ICONS.rain },
+                65: { description: "Heavy Rain", iconSVG: ICONS.rain },
+                66: { description: "Light Freezing Rain", iconSVG: ICONS.rain },
+                67: { description: "Heavy Freezing Rain", iconSVG: ICONS.rain },
+                71: { description: "Slight Snowfall", iconSVG: ICONS.snow },
+                73: { description: "Moderate Snowfall", iconSVG: ICONS.snow },
+                75: { description: "Heavy Snowfall", iconSVG: ICONS.snow },
+                77: { description: "Snow Grains", iconSVG: ICONS.snow },
+                80: { description: "Slight Rain Showers", iconSVG: ICONS.rain },
+                81: { description: "Moderate Rain Showers", iconSVG: ICONS.rain },
+                82: { description: "Violent Rain Showers", iconSVG: ICONS.rain },
+                85: { description: "Slight Snow Showers", iconSVG: ICONS.snow },
+                86: { description: "Heavy Snow Showers", iconSVG: ICONS.snow },
+                95: { description: "Thunderstorm", iconSVG: ICONS.thunderstorm },
+                96: { description: "Thunderstorm (Slight Hail)", iconSVG: ICONS.thunderstorm },
+                99: { description: "Thunderstorm (Heavy Hail)", iconSVG: ICONS.thunderstorm }
+            };
+            return weatherMap[code] || { description: "Unknown", iconSVG: ICONS.unknown };
+        }
+
+        /**
+         * Shows or hides the loading indicator
+         * @param {boolean} isLoading
+         */
+        function showLoading(isLoading) {
+            if (isLoading) {
+                loader.classList.remove('hidden');
+            } else {
+                loader.classList.add('hidden');
+            }
+        }
+
+        /**
+         * Displays an error message
+         * @param {string|null} message - Error message, or null to hide
+         */
+        function showError(message) {
+            if (message) {
+                errorDisplay.textContent = message;
+                errorDisplay.classList.remove('hidden');
+            } else {
+                errorDisplay.classList.add('hidden');
+            }
+        }
+
+    </script>
+</body>
+</html>
+
